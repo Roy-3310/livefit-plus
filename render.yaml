@@ -1,0 +1,75 @@
+# Render Blueprint — backend + ai-service（Docker web services）
+#   Render Dashboard → New → Blueprint → 選這個 repo
+#
+# 標 sync: false 的變數要在 Render Dashboard 各服務的 Environment 分頁手動填。
+# PostgreSQL 用外部的 Neon（不用 Render PG，因 free 方案 30 天到期）；向量庫用 Qdrant Cloud。
+
+services:
+  - type: web
+    name: livefit-backend
+    runtime: docker
+    repo: https://github.com/Roy-3310/livefit-plus
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    region: singapore
+    healthCheckPath: /healthcheck
+    envVars:
+      - key: DB_HOST # Neon：ep-xxx.region.aws.neon.tech
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_ENABLE_SSL
+        value: "true"
+      - key: DB_SYNCHRONIZE
+        value: "false"
+      - key: DB_MIGRATIONS_RUN # 首次啟動自動建表 + 塞假教練/方案資料
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_DAY
+        value: 30d
+      - key: AI_SERVICE_TOKEN # 與 ai-service 共用（下方 fromService 帶過去）
+        generateValue: true
+      - key: AI_SERVICE_URL # 填 https://livefit-ai-service.onrender.com（第一次 deploy 後才知道確切網址）
+        sync: false
+      - key: AI_CHAT_MODEL
+        value: gpt-4o-mini
+
+  - type: web
+    name: livefit-ai-service
+    runtime: docker
+    repo: https://github.com/Roy-3310/livefit-plus
+    branch: main
+    dockerfilePath: ./ai-service/Dockerfile
+    dockerContext: ./ai-service
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: AI_SERVICE_TOKEN
+        fromService:
+          name: livefit-backend
+          type: web
+          envVarKey: AI_SERVICE_TOKEN
+      - key: BACKEND_API_URL # 填 https://livefit-backend.onrender.com/api
+        sync: false
+      - key: QDRANT_URL # Qdrant Cloud：https://xxx.cloud.qdrant.io
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: QDRANT_COLLECTION
+        value: livefit_support_kb
+      - key: AI_CHAT_MODEL
+        value: gpt-4o-mini
+      - key: LANGCHAIN_VERBOSE
+        value: "false"

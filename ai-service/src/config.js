@@ -29,6 +29,7 @@ const config = {
 
   // ── RAG（Qdrant）──
   qdrantUrl: process.env.QDRANT_URL || "http://localhost:6333",
+  qdrantApiKey: process.env.QDRANT_API_KEY || "", // Qdrant Cloud 需要；本機自架不用
   qdrantCollection: process.env.QDRANT_COLLECTION || "livefit_support_kb",
   embeddingModel: process.env.AI_EMBEDDING_MODEL || "text-embedding-3-small",
   ragTopK: Number(process.env.AI_RAG_TOP_K || 4),

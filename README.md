@@ -94,34 +94,54 @@ docker compose exec backend npm run seed
 
 ---
 
-## 部署（單台 VPS + Docker Compose + Caddy）
+## 部署 A：Vercel + Render（免費、無伺服器管理）
 
-只有 Caddy 對外開 80 / 443，其餘服務僅在 compose 內部網路互通；Caddy 自動處理 HTTPS 憑證。
-還沒有網域時可用 `<VPS-IP>.sslip.io`（會拿到正式 Let's Encrypt 憑證）。
+| 元件 | 平台 |
+|---|---|
+| frontend | Vercel |
+| backend / ai-service | Render（Docker web service，`render.yaml` Blueprint） |
+| PostgreSQL | Neon |
+| 向量資料庫 | Qdrant Cloud（free 1GB） |
+
+> ⚠️ Render free 方案閒置 15 分鐘會休眠，第一次開聊天可能等約 1 分鐘冷啟。
+
+1. **Neon**：建 project，記下 host / user / password / database。
+2. **Qdrant Cloud**：建 free cluster，記下 URL 與 API key。
+3. **Render**：`New → Blueprint` 指向本 repo → 套用 `render.yaml`，會建出 `livefit-backend`、`livefit-ai-service`。
+   到各服務 Environment 分頁填標 `sync: false` 的變數：
+   - backend：`DB_HOST` `DB_USERNAME` `DB_PASSWORD` `DB_DATABASE`（Neon）、`AI_SERVICE_URL=https://livefit-ai-service.onrender.com`
+   - ai-service：`OPENAI_API_KEY`、`BACKEND_API_URL=https://livefit-backend.onrender.com/api`、`QDRANT_URL`、`QDRANT_API_KEY`
+
+   （`JWT_SECRET` / `AI_SERVICE_TOKEN` 由 Render 自動產生並共用。）
+   首次 deploy 時 backend 會自動跑 migration，連假教練 / 方案資料一起建好。
+4. **建 RAG 索引**（對 Qdrant Cloud，本機跑一次）：
+   ```bash
+   cd ai-service && cp .env.example .env   # 填 OPENAI_API_KEY / QDRANT_URL / QDRANT_API_KEY
+   npm install && npm run kb:build
+   ```
+5. **Vercel**：Import repo → Root Directory 選 `frontend` → 環境變數
+   `VITE_API_BASE_URL=https://livefit-backend.onrender.com/api/`（結尾要有 `/`）→ Deploy。
+6. 到 OpenAI 後台為該 key 設每月用量上限。開 Vercel 網址測試。
+
+## 部署 B：單台 VPS + Docker Compose + Caddy
+
+要完全掌控、無冷啟、單一指令跑完時用。只有 Caddy 對外開 80 / 443；沒網域可用 `<VPS-IP>.sslip.io`
+（Caddy 會拿到正式 Let's Encrypt 憑證）。
 
 ```bash
 # VPS 上（Ubuntu 22.04+，已裝 Docker Engine + compose plugin）
 git clone https://github.com/Roy-3310/livefit-plus.git && cd livefit-plus
 
 cp .env.example .env
-#   填入：
-#     DOMAIN=<VPS-IP>.sslip.io
-#     ACME_EMAIL=you@example.com
-#     POSTGRES_PASSWORD=$(openssl rand -hex 16)
-#     JWT_SECRET=$(openssl rand -hex 32)
-#     AI_SERVICE_TOKEN=$(openssl rand -hex 24)
-#     OPENAI_API_KEY=sk-...
+#   填入：DOMAIN=<VPS-IP>.sslip.io、ACME_EMAIL、
+#         POSTGRES_PASSWORD / JWT_SECRET / AI_SERVICE_TOKEN（openssl rand -hex）、OPENAI_API_KEY
 
 npm run prod          # = docker compose -f docker-compose.prod.yml up -d --build
 npm run prod:kb       # 建 RAG 索引
-
 # 開 https://<VPS-IP>.sslip.io
 ```
 
-> Public demo 記得到 OpenAI 後台為該 Key 設定每月用量上限。
-
-換成真網域：改 `.env` 的 `DOMAIN`，DNS A record 指向 VPS，
-`docker compose -f docker-compose.prod.yml up -d caddy`。
+換成真網域：改 `.env` 的 `DOMAIN`，DNS A record 指向 VPS，`docker compose -f docker-compose.prod.yml up -d caddy`。
 
 ---
 
@@ -133,8 +153,10 @@ backend/      Express REST API + TypeORM entities / migrations
 ai-service/   LangChain v1 agent（ESM）— RAG + Function Calling
 docs/         openapi.yaml
 docker-compose.yml         本機開發
-docker-compose.prod.yml    正式部署（+ Caddy）
+docker-compose.prod.yml    部署 B：VPS + Caddy
 Caddyfile
+render.yaml                 部署 A：Render Blueprint（backend + ai-service）
+frontend/vercel.json        部署 A：Vercel SPA fallback
 ```
 
 ## 授權
