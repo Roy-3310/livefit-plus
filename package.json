@@ -1,0 +1,16 @@
+{
+  "name": "livefit-plus",
+  "private": true,
+  "version": "1.0.0",
+  "description": "LiveFit+ 健身教練媒合平台 + LangChain AI 客服（Vue 3 / Express / PostgreSQL / Qdrant / Docker）",
+  "scripts": {
+    "dev": "docker compose up -d --build",
+    "dev:down": "docker compose down",
+    "dev:logs": "docker compose logs -f",
+    "db:reset": "docker compose down -v && docker compose up -d",
+    "kb:build": "docker compose exec ai-service npm run kb:build",
+    "prod": "docker compose -f docker-compose.prod.yml up -d --build",
+    "prod:kb": "docker compose -f docker-compose.prod.yml exec ai-service npm run kb:build"
+  },
+  "license": "MIT"
+}

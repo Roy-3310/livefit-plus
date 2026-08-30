@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  install:
+    name: 依賴安裝 + 語法檢查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: backend
+        run: |
+          npm --prefix backend ci
+          node --check backend/app.js
+
+      - name: ai-service
+        run: |
+          npm --prefix ai-service ci
+          node --check ai-service/src/server.js
+
+      - name: frontend build
+        run: |
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+        env:
+          VITE_API_BASE_URL: /api/
+
+  docker:
+    name: Docker build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build images
+        run: |
+          docker build -t livefit-backend ./backend
+          docker build -t livefit-ai-service ./ai-service
+          docker build -t livefit-frontend --build-arg VITE_API_BASE_URL=/api/ ./frontend

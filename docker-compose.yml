@@ -1,0 +1,121 @@
+volumes:
+  pgData:
+  qdrantData:
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_BASE_URL=http://127.0.0.1:8080/api/
+    ports:
+      - "3000:80"
+
+  # API 文件（Swagger UI，瀏覽 + Try it out 試打你的後端）
+  swagger:
+    image: swaggerapi/swagger-ui:v5.17.14
+    environment:
+      - SWAGGER_JSON=/openapi.yaml
+    volumes:
+      - ./docs/openapi.yaml:/openapi.yaml:ro
+    ports:
+      - "8081:8080"
+
+  # PostgreSQL（空的資料庫，等你的後端來建表）
+  postgres:
+    image: postgres:16.4-alpine3.20
+    environment:
+      - POSTGRES_USER=student
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-student666}
+      - POSTGRES_DB=fitness
+    volumes:
+      - pgData:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U student -d fitness"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # 向量資料庫（AI 客服 RAG 知識庫；建索引：docker compose exec ai-service npm run kb:build）
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    volumes:
+      - qdrantData:/qdrant/storage
+    ports:
+      - "6333:6333"
+
+  # 獨立 AI 推論服務（LangChain v1 createAgent / ESM）。backend 透過 HTTP 呼叫，本服務不碰資料庫。
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    # OPENAI_API_KEY / AI_SERVICE_TOKEN 與 backend 共用同一份 ./backend/.env。
+    env_file:
+      - ./backend/.env
+    environment:
+      - PORT=8090
+      - QDRANT_URL=http://qdrant:6333
+      - QDRANT_COLLECTION=livefit_support_kb
+      - BACKEND_API_URL=http://backend:8080/api
+      - AI_CHAT_MODEL=gpt-4o-mini
+      - AI_TEMPERATURE=0.3
+      - AI_MAX_TOKENS=500
+      # 想看 agent 每一步推理時改成 true（會大量輸出到 log）
+      - LANGCHAIN_VERBOSE=false
+    ports:
+      - "8090:8090" # dev / 除錯用；正式可拿掉
+    depends_on:
+      qdrant:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://localhost:8090/healthz'').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    # backend↔ai-service 內部共用密鑰 AI_SERVICE_TOKEN（及 ai-service 用的 OPENAI_API_KEY）放在 backend/.env。
+    # 下方 environment: 會覆蓋 env_file 內的同名變數，所以 DB / JWT / AI_SERVICE_URL 仍以此處為準。
+    env_file:
+      - ./backend/.env
+    environment:
+      - PORT=8080
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USERNAME=student
+      - DB_PASSWORD=${POSTGRES_PASSWORD:-student666}
+      - DB_DATABASE=fitness
+      - JWT_SECRET=${JWT_SECRET:-dev-only-jwt-secret}
+      - JWT_EXPIRES_DAY=30d
+      - DB_SYNCHRONIZE=false
+      - DB_MIGRATIONS_RUN=true
+      - DB_ENABLE_SSL=false
+      - AI_SERVICE_URL=http://ai-service:8090
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://localhost:8080/healthcheck'').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"',
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s

@@ -1,0 +1,18 @@
+{
+  "//": "複製成 .mcp.json 使用。context7 需要自己的 API key（https://context7.com），或整段移除該 server。",
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--browser", "msedge"]
+    },
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "args": ["--header", "CONTEXT7_API_KEY: YOUR_CONTEXT7_API_KEY"]
+    },
+    "sentry": {
+      "type": "http",
+      "url": "https://mcp.sentry.dev/mcp"
+    }
+  }
+}

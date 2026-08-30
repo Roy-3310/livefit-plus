@@ -1,0 +1,24 @@
+{
+  "name": "ai-service",
+  "version": "1.0.0",
+  "description": "LiveFit+ AI 客服推論服務（LangChain v1 createAgent / ESM）。backend 透過 HTTP 呼叫，本服務不碰資料庫。",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "kb:build": "node scripts/build-kb.js"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@langchain/core": "^1.1.39",
+    "@langchain/openai": "^1.4.2",
+    "@langchain/qdrant": "^1.0.1",
+    "@langchain/textsplitters": "^1.0.1",
+    "@qdrant/js-client-rest": "^1.15.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "langchain": "^1.3.0",
+    "zod": "^4.3.6"
+  }
+}

@@ -1,0 +1,25 @@
+# LiveFit+ 反向代理（docker-compose.prod.yml 使用）
+# {$DOMAIN} / {$ACME_EMAIL} 由 compose 的 environment 帶入。
+
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode gzip
+
+	# 後端 API
+	handle /api/* {
+		reverse_proxy backend:8080
+	}
+
+	# Swagger UI（/swagger/ → 容器內 /）
+	handle_path /swagger/* {
+		reverse_proxy swagger:8080
+	}
+
+	# 其餘：前端 SPA
+	handle {
+		reverse_proxy frontend:80
+	}
+}

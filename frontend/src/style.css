@@ -1,0 +1,235 @@
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap");
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans TC", "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Chakra Petch", "Noto Sans TC", ui-sans-serif, sans-serif;
+
+  --color-primary: #38bdf8;
+  --color-modal-overlay: rgba(8, 9, 12, 0.8);
+  --color-coach-primary: #0b3a63;
+  --color-admin-primary: #0f2f5c;
+
+  /* 深色基底：偏冷的近黑，比純黑更有層次 */
+  --color-primary-900: #07080b;
+  --color-primary-800: #141824;
+  --color-primary-700: #232838;
+  --color-primary-600: #3a4155;
+  --color-primary-500: #7b828f;
+  --color-primary-400: #9aa1ad;
+  --color-primary-300: #c4c8d0;
+  --color-primary-200: #d9dce1;
+  --color-primary-100: #e9ebee;
+  --color-primary-0: #ffffff;
+
+  /* 品牌強調色：電光天藍。註：800 刻意是「亮色」給 CTA（深字可讀），與橘色版邏輯相反 */
+  --color-secondary-800: #38bdf8;
+  --color-secondary-700: #0ea5e9;
+  --color-secondary-600: #22b0f2;
+  --color-secondary-500: #7dd3fc;
+  --color-secondary-400: #bae6fd;
+
+  --color-neutral-300: #e0e0e0;
+  --color-neutral-200: #eeeeee;
+
+  --color-success-600: #10b981;
+  --color-success-700: #059669;
+  --color-success-50: #ecfdf5;
+  --color-success-200: #a7f3d0;
+
+  --color-warning-400: #fbbf24;
+  --color-warning-500: #f59e0b;
+
+  --color-info-50: #eff6ff;
+  --color-info-200: #bfdbfe;
+  --color-info-700: #1d4ed8;
+
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+
+  --color-disabled-400: #9ca3af;
+  --color-disabled-50: #f9fafb;
+  --color-disabled-300: #d1d5db;
+
+  --shadow-glow: 0 0 24px rgba(56, 189, 248, 0.35);
+  --shadow-glow-lg: 0 0 48px rgba(56, 189, 248, 0.28);
+}
+
+* {
+  user-select: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  overflow-x: hidden;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-primary-900);
+  color: var(--color-primary-0);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+input,
+textarea,
+select {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* ===== 捲動進場（IntersectionObserver 由 v-reveal directive 觸發） ===== */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 0.68, 0.14, 1),
+    transform 0.7s cubic-bezier(0.22, 0.68, 0.14, 1);
+}
+[data-reveal-from="left"] {
+  transform: translateX(-36px);
+}
+[data-reveal-from="right"] {
+  transform: translateX(36px);
+}
+[data-reveal-from="scale"] {
+  transform: scale(0.94);
+}
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ===== 動態關鍵影格 ===== */
+@keyframes kenburns {
+  from {
+    transform: scale(1.02);
+  }
+  to {
+    transform: scale(1.12);
+  }
+}
+/* 一次性緩慢推進，結束後停住，不長駐佔用合成器 */
+.animate-kenburns {
+  animation: kenburns 22s ease-out forwards;
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -22px, 0) rotate(8deg);
+  }
+}
+.animate-drift {
+  animation: drift 11s ease-in-out infinite;
+}
+.animate-drift-slow {
+  animation: drift 17s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(56, 189, 248, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+  }
+}
+.animate-pulse-ring {
+  animation: pulse-ring 2.4s ease-out infinite;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes grid-flow {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 44px 44px;
+  }
+}
+
+/* 深色區塊的氛圍底紋：單一 radial glow，合成成本低 */
+.bg-grid {
+  background:
+    radial-gradient(60% 55% at 15% 0%, rgba(56, 189, 248, 0.1), transparent 70%),
+    radial-gradient(50% 60% at 100% 100%, rgba(56, 189, 248, 0.07), transparent 70%);
+}
+
+/* 掃描高光文字 */
+.text-glow {
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+}
+
+@layer base {
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: theme("colors.primary.0");
+    transition: background-color 5000s ease-in-out 0s;
+    box-shadow: inset 0 0 20px 20px theme("colors.primary.800");
+  }
+
+  ::selection {
+    background: rgba(56, 189, 248, 0.3);
+    color: #fff;
+  }
+
+  /* 自訂捲軸 */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: theme("colors.primary.900");
+  }
+  ::-webkit-scrollbar-thumb {
+    background: theme("colors.primary.600");
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: theme("colors.secondary.700");
+  }
+}
+
+/* ===== 尊重使用者的減少動態偏好 ===== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
